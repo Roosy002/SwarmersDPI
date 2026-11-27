@@ -1,0 +1,3 @@
+# Turkiye'de erisim engeli bildirilen diger siteler.
+# Bu liste GitHub'dan otomatik guncellenir; kendi eklemeleriniz icin ozel.txt kullanin.
+wattpad.com

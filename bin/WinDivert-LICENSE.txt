@@ -1,0 +1,5 @@
+WinDivert 2.2 - https://github.com/basil00/WinDivert
+Copyright (c) Basil (basil00)
+Dual licensed under LGPL-3.0 or GPL-2.0.
+WinDivert64.sys is the official release driver, signed by Cloudveil Technology Inc.
+These files are redistributed unmodified.

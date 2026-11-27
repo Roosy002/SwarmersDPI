@@ -1,0 +1,8 @@
+dist/
+build/
+__pycache__/
+*.pyc
+*.spec
+log.txt
+test_log.txt
+*.old

@@ -1,0 +1,43 @@
+SwarmersDPI
+===========
+
+Ne yapar?
+  Engelli sitelere / uygulamalara (Discord, Roblox, ...) erisim saglar.
+  GoodbyeDPI'dan farki: SADECE listeler\ klasorundeki alan adlarina dokunur.
+  Diger tum internet trafigi programin icinden hic gecmez.
+  Durdurunca hicbir ayar kalmaz (hosts, DNS, proxy degismez).
+  Hem uygulamalarda hem tarayicida calisir.
+
+KLASOR
+  SwarmersDPI.exe   -> calistirilacak tek dosya
+  bin\              -> WinDivert surucusu (silmeyin)
+  listeler\         -> islenen alan adlari. Kendi eklemeleriniz: ozel.txt
+  araclar\          -> sorun giderme (Test_Log_Al.bat)
+
+KULLANIM
+  1) GoodbyeDPI aciksa durdurun. Yonetici PowerShell'de:
+        sc.exe stop GoodbyeDPI
+  2) SwarmersDPI.exe'ye cift tiklayin -> Yonetici izni -> Evet.
+     Pencere acilmaz; sag altta (^ okunun icinde) yesil kilit simgesi cikar.
+  3) Discord'u (simgeden "Discord'dan Cik") / Roblox'u kapatip yeniden acin.
+
+TEPSI SIMGESI
+  Sol tik : Ac / Kapat     (yesil = acik, gri = kapali)
+  Sag tik : Baslat, Durdur, Windows acilisinda baslat, DNS icin DoH kullan,
+            Listeler klasorunu ac, Listeleri yeniden yukle,
+            Guncellemeleri denetle, Logu ac, Cikis
+
+OTOMATIK GUNCELLEME
+  Program acilista ve her 6 saatte bir GitHub'i denetler. Yeni surum varsa
+  kendini gunceller ve yeniden baslar; listeler de guncellenir.
+  listeler\ozel.txt guncellemelerde degistirilmez.
+
+CALISMAZSA
+  1) Simgeden Cikis yapin.
+  2) araclar\Test_Log_Al.bat calistirin, 3 dakika icinde deneyin.
+  3) Olusan test_log.txt dosyasini gonderin.
+
+GoodbyeDPI'i GERI ACMAK:  sc.exe start GoodbyeDPI   (yonetici PowerShell)
+
+Antivirus "supheli" diyebilir: WinDivert (GoodbyeDPI'in da kullandigi,
+Cloudveil imzali resmi surucu) paket yakaladigi icin.

@@ -1,0 +1,5 @@
+# KENDI LISTENIZ - acilmayan bir siteyi buraya ekleyin (her satira bir alan adi).
+# Bu dosya guncellemelerde DEGISTIRILMEZ.
+# Kaydettikten sonra tepsi menusunden "Listeleri yeniden yukle" deyin.
+# ornek:
+# engellisite.com
