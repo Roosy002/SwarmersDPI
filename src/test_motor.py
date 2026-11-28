@@ -102,3 +102,15 @@ assert open(yeni, "rb").read() == b"yeni"
 assert open(os.path.join(kl, "listeler", "ozel.txt")).read() == "benim.com\n"   # korundu
 assert os.path.exists(os.path.join(kl, "bin", "WinDivert.dll"))
 print("OK  guncelleme kurulumu (ozel.txt korundu)")
+
+# Sahte paket: gecerli ClientHello, w3.org SNI, dusuk TTL, ayni seq
+ch = s.sahte_client_hello()
+assert len(ch) == 517 and s.sni_bul(ch)[0] == "www.w3.org"
+import struct as _st
+ip4 = bytearray(_st.pack("!BBHHHBBH4s4s", 0x45, 0, 40 + 50, 7, 0, 128, 6, 0, bytes([10,0,0,1]), bytes([1,2,3,4])))
+tcp = _st.pack("!HHIIBBHHH", 5555, 443, 1000, 0, 0x50, 0x18, 64000, 0, 0)
+sp = s.sahte_paket(bytes(ip4) + tcp + b"\x16\x03\x01" + bytes(47))
+assert sp[8] == s.SAHTE_TTL and _st.unpack_from("!I", sp, 24)[0] == 1000
+assert _st.unpack_from("!H", sp, 2)[0] == len(sp) == 40 + 517
+assert s.sni_bul(sp[40:])[0] == "www.w3.org"
+print("OK  sahte paket (TTL 5, ayni seq, 517 byte ClientHello)")

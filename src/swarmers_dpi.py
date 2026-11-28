@@ -78,6 +78,11 @@ DOH_SUNUCULARI = [
 
 TERS_SIRA = True     # Parçaları ters sırada gönder (GoodbyeDPI --reverse-frag gibi)
 ILK_KESIM = 2        # İlk parça kaç byte olsun (GoodbyeDPI -e 2 gibi)
+# Sahte paket (GoodbyeDPI --set-ttl 5 gibi): gerçek ClientHello'dan önce, TTL'i
+# düşük, zararsız bir alan adı taşıyan sahte bir ClientHello gönderilir. Operatörün
+# filtresi bunu görür, sunucuya ulaşmadan yolda düşer. 0 = kapalı.
+SAHTE_TTL = 5
+SAHTE_SNI = "www.w3.org"
 
 # DNS yöntemi: "yonlendir" (varsayilan, GoodbyeDPI --dns-addr gibi) ya da "doh" (--doh)
 YON_DNS4 = "77.88.8.8"          # Yandex DNS, standart olmayan port -> ISS araya giremez
@@ -232,6 +237,36 @@ def tcp_parcala(raw, ad, sni_bas):
     return paketler
 
 
+def sahte_client_hello(sni=SAHTE_SNI, boyut=517):
+    """Geçerli görünen, sabit uzunlukta bir TLS ClientHello üretir."""
+    ad = sni.encode()
+    sni_ext = struct.pack("!HHHBH", 0, len(ad) + 5, len(ad) + 3, 0, len(ad)) + ad
+    gruplar = struct.pack("!HHHHH", 10, 6, 4, 0x001d, 0x0017)
+    imzalar = struct.pack("!HHHHHH", 13, 8, 6, 0x0403, 0x0804, 0x0401)
+    surumler = struct.pack("!HHBHH", 43, 5, 4, 0x0304, 0x0303)
+    anahtar = struct.pack("!HHHHH", 51, 38, 36, 0x001d, 32) + os.urandom(32)
+    sifreler = bytes.fromhex("130113021303c02bc02fc02cc030cca9cca8c013c014009c009d002f0035")
+    govde = (b"\x03\x03" + os.urandom(32) + b"\x20" + os.urandom(32)
+             + struct.pack("!H", len(sifreler)) + sifreler + b"\x01\x00")
+    ext = sni_ext + gruplar + imzalar + surumler + anahtar
+    dolgu = boyut - (5 + 4 + len(govde) + 2 + len(ext)) - 4
+    if dolgu >= 0:
+        ext += struct.pack("!HH", 21, dolgu) + bytes(dolgu)
+    govde += struct.pack("!H", len(ext)) + ext
+    hs = b"\x01" + len(govde).to_bytes(3, "big") + govde
+    return b"\x16\x03\x01" + struct.pack("!H", len(hs)) + hs
+
+
+def sahte_paket(raw, ttl=None):
+    """Gerçek paketin başlığıyla, düşük TTL'li sahte ClientHello paketi."""
+    v, ihl, _ = ip_bilgi(raw)
+    tcp_hl = (raw[ihl + 12] >> 4) * 4
+    seq0 = struct.unpack_from("!I", raw, ihl + 4)[0]
+    p = bytearray(tcp_parca_olustur(raw, v, ihl, tcp_hl, sahte_client_hello(), 0, seq0, 0xFFFF))
+    p[8 if v == 4 else 7] = ttl or SAHTE_TTL     # IPv4 TTL / IPv6 Hop Limit
+    return bytes(p)
+
+
 def dns_cevap_paketi(raw, v, ihl, cevap):
     sport, dport = struct.unpack_from("!HH", raw, ihl)
     udp = struct.pack("!HHHH", dport, sport, 8 + len(cevap), 0)
@@ -378,6 +413,8 @@ def tcp_isle(w, raw, addr, v, ihl):
         return w.send(raw, addr, checksum=False)    # Hedef değil -> dokunma
     ad, sni_bas = sonuc
     log_bir_kez("SNI", ad)
+    if SAHTE_TTL:
+        w.send(sahte_paket(raw), addr)
     for b in tcp_parcala(raw, ad, sni_bas):
         w.send(b, addr)
 
@@ -541,8 +578,9 @@ def bekle_ve_cik():
 
 
 def main():
-    global DEBUG, DNS_YONTEM
-    # Ek secenekler: --log <dosya>, --sure <saniye> (otomatik kapan), --debug, --doh
+    global DEBUG, DNS_YONTEM, SAHTE_TTL
+    # Ek secenekler: --log <dosya>, --sure <saniye> (otomatik kapan), --debug, --doh,
+    #                --ttl <n> (sahte paket TTL'i, 0 = kapali)
     sure = None
     args = sys.argv[1:]
     if "--log" in args:
@@ -553,6 +591,8 @@ def main():
     DEBUG = "--debug" in args
     if "--doh" in args:
         DNS_YONTEM = "doh"
+    if "--ttl" in args:
+        SAHTE_TTL = int(args[args.index("--ttl") + 1])
 
     if os.name != "nt":
         log("Bu program sadece Windows'ta calisir.")

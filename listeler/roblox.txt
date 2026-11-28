@@ -7,3 +7,5 @@ roblox.net
 rbxtrk.com
 robloxdev.com
 roblox.cn
+rbxinfra.com
+robloxcdn.com
